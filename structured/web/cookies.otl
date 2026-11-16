@@ -205,3 +205,49 @@ ZOOM> faire une requête fetch qui joint les cookies ?
 					le comparateur de prix ne doit PAS afficher les prix de l'utilisateur connecté, même s'il est connecté
 						on veut donc Access-Control-Allow-Credentials: false
 
+
+ZOOM> utilisation des cookies hors des navigateurs / "cookie jar" :
+	les cookies sont tout à fait possibles hors des navigateurs :
+		Le cookie n'est pas une fonctionnalité du navigateur. C'est un mécanisme HTTP (RFC 6265)
+			https://www.rfc-editor.org/info/rfc6265/
+			This document defines the HTTP Cookie and Set-Cookie header fields. These header fields can be used by HTTP servers to store state (called cookies) at HTTP user agents
+		Ça n'est pas parce qu'on est hors d'un navigateur que l'outil qui passe les requêtes n'a pas de quoi gérer les cookies
+	cookie jar = composant d'une bibliothèque HTTP qui gère les cookies (c'est le "moteur de cookies") :
+		NOTE : pour un navigateur, on parle plutôt de "cookie store"
+		responsabilités :
+			capture des cookies (+ ses attributs) quand un serveur renvoie "Set-Cookie"
+			filtrage = doit-on envoyer le cookie pour une requête sortante ?
+			envoi effectif (e.G. set des headers appropriés dans la requête)
+			expiration
+		par défaut, le jar vit en mémoire avec la "session" de l'outil
+		on peut éventuellement remplir le jar manuellement (= setter "manuellement" le cookie dans le jar, au lieu que ce soit la réponse du serveur qui le fasse)
+		Exemples :
+			https://www.python-httpx.org/advanced/clients/
+				Client instances also support features (...) : Cookie persistence across requests.
+			https://requests.readthedocs.io/en/latest/user/advanced/
+				The Session object allows you to persist certain parameters across requests. It also persists cookies across all requests made from the Session instance
+			curl n'a pas vraiment de cookie jar, mais a une option pour écrire les cookies reçus du serveur dans un fichier (afin de les réutiliser dans une requête ultérieure)
+		Exemple concret avec requests.Session :
+			si je fais une première requête avec requests.Session, et que le serveur répond en déposant un cookie...
+			...alors une deuxième requête envoyée avec le même objet session enverra le cookie :
+				s = requests.Session()
+				s.post("https://api.example.com/login")   # réponse: Set-Cookie: sid=abc; Path=/; Secure
+				s.get("https://api.example.com/data")     # requête: Cookie: sid=abc
+				print(s.cookies.get_dict())               # {'sid': 'abc'}
+	usecase secondaire = définition "manuelle" des cookies :
+		manuelle = par opposition au workflow illustré ci-dessus où une requête n°2 fait suite à une requête n°1 qui a renvoyé un cookie
+		en dehors des cookies gérés automatiquement par un cookie jar, la question peut se poser de forger manuellement un header "Cookie" dans une requête
+		c'est pas impossible, et ça se fait (e.g. inclure manuellement un cookie obtenu depuis un navigateur où l'utilisateur est loggé)
+		MAIS ça se fait plutôt dans un contexte de dev/test
+	pour des clients programmatiques (machine to machine), on utilise plutôt le header Authorization (soit Bearer token, soit clé API) ou mTLS
+		En effet, les cookies et leurs protections répondent à un modèle de menace propre au navigateur :
+			exécution de code tiers dans le client :
+				NAVIGATEUR> le client exécute le javascript d'une page malveillante, avec possiblement des requêtes émises vers des destinations sans que je le veuille
+				SCRIPT> le seul code exécuté est le mien, je contrôle les requêtes émises
+			credentials transmis implicitement :
+				NAVIGATEUR> n'importe quelle page qui requête un site pourrait envoyer le cookie automatiquement
+				SCRIPT> on contrôle finement et explicitement ce qu'on envoie
+		Les cookies ne sont, certes, pas limités aux navigateurs, MAIS ils viennent alors avec des complexités techniques (tous leurs attributs, p.ex.) pour "rien"
+			en effet, cette complexité est là pour répondre à un modèle de menace qui existe pour les navigateurs, mais pas pour les scripts
+	CONCLUSION = utilisation d'un cookie hors du navigateur = possible, mais pas forcément fait pour :
+
