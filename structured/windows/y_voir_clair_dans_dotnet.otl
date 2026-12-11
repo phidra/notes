@@ -1,0 +1,39 @@
+NOTES TECH> .NET vs. .NET Framework vs. ASP.NET vs. ASP.NET Core :
+	dans les grandes lignes, avec des équivalents python :
+		écrire la logique applicative  = C# (équivalent python : python)
+		exécuter le programme C#       = .NET/.NET Framework (équivalent python : CPython et la lib standard)
+		développer l'API web           = ASP.NET/ASP.NET Core (équivalent python : Django ou FastAPI)
+		héberger l'application         = IIS ou Kestrel (équivalent python : Gunicorn, Uvicorn, parfois derrière Nginx)
+			c'est la couche qui reçoit les requêtes HTTP (qui ouvre un port TCP, typiquement), qui parse le body HTTP, et renvoie des objets structures au framework ASP.NET (Core)
+	plateforme qui exécute le code C# (ou F#) :
+		là où les choses se compliquent, c'est qu'il y a DEUX branches historiques et des noms de versions trompeurs :
+			BRANCHE LEGACY = .NET Framework 4.x :
+				exemples de versions :
+					.NET Framework 4.6
+					.NET Framework 4.7
+					.NET Framework 4.8.1
+				version "historique", plutôt legacy : elle est encore maintenue à jour, mais n'est plus activement développée
+				sur des machines windows uniquement
+			BRANCHE MODERNE = .NET :
+				exemples de versions :
+					.NET Core 3.1
+					.NET 5
+					.NET 6
+					.NET 10
+				version récente, qui est considérée comme le futur des applications .NET
+				windows, linux, ou macOS
+			incompatibilité :
+				les deux branches ont le même métier mais sont assez différentes
+				il y a des chances que porter une application de l'un à l'autre nécessite du travail
+			un point de confusion = initialement, les premières versions de la plateforme .NET s'appelaient "Core" jusqu'à la 3.1, puis ce nom a été droppé (mais "Core" est resté dans le nom "ASP.NET Core")
+	framework web = chaque plateforme a son framework :
+		ASP.NET 4.x sur .NET Framework 4.x
+		ASP.NET Core sur .NET "moderne"
+	hébergement de l'application : IIS vs. kestrel :
+		les apps ASP.NET 4.x (legacy) sont typiquement servies par IIS
+		les apps ASP.NET Core sont servies :
+			directement par kestrel : dans le même processus que l'application, il y a une couche kestrel qui reçoit les requêtes HTTP et les transmet à l'application .NET
+			directement par IIS en in-process : le serveur est IIS (pas kestrel, qui n'est pas utilisé), et l'application tourne dans un processus de travail de IIS
+			directement par IIS en out-of-process : IIS et l'application sont dans des processus différents ; typiquement, IIS est reverse-proxy devant l'application qui écoute en HTTP avec kestrel
+			quoi qu'il arrive, l'application n'est jamais seule, il y a toujours kestrel (ou IIS) devant
+
